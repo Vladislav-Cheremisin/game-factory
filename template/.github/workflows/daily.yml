@@ -1,0 +1,152 @@
+name: Daily
+
+on:
+  schedule:
+    - cron: "0 9-21 * * *"   # каждый час в окне, guard выбирает своё время
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: daily
+  cancel-in-progress: false
+
+jobs:
+  day:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Python deps
+        run: pip install requests==2.32.3
+
+      - name: Guard
+        id: guard
+        run: python scripts/pipeline.py guard
+
+      - name: Install
+        if: steps.guard.outputs.run == 'yes'
+        run: npm ci
+
+      - name: Baseline
+        if: steps.guard.outputs.run == 'yes'
+        run: python scripts/pipeline.py baseline
+
+      - name: Prompt
+        if: steps.guard.outputs.run == 'yes'
+        run: python scripts/pipeline.py prompt
+
+      - name: Agent
+        if: steps.guard.outputs.run == 'yes'
+        continue-on-error: true
+        env:
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+        run: |
+          npm install -g opencode-ai > /dev/null 2>&1
+          opencode run --model deepseek/deepseek-chat "$(cat .agent/prompt.md)"
+
+      - name: Verify
+        id: verify
+        if: steps.guard.outputs.run == 'yes'
+        run: python scripts/pipeline.py verify
+
+      - name: Leftover commit
+        id: commit
+        if: steps.guard.outputs.run == 'yes'
+        run: |
+          git config user.name "Vladislav Cheremisin"
+          git config user.email "90836517+Vladislav-Cheremisin@users.noreply.github.com"
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: leftover changes after agent run"
+          fi
+          COMMITS=$(git rev-list --count HEAD ^origin/main 2>/dev/null || echo 0)
+          echo "commits=$COMMITS" >> "$GITHUB_OUTPUT"
+
+      - name: Push main
+        if: steps.verify.outputs.ok == 'yes'
+        run: git push origin HEAD:main
+
+      - name: Push wip
+        if: steps.guard.outputs.run == 'yes' && steps.verify.outputs.ok != 'yes'
+        run: git push origin HEAD:refs/heads/wip/$(date -u +%F) --force-with-lease
+
+      - name: Configure Pages
+        if: steps.verify.outputs.ok == 'yes'
+        uses: actions/configure-pages@v5
+
+      - name: Upload artifact
+        if: steps.verify.outputs.ok == 'yes'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./dist
+
+      - name: Deploy
+        id: deploy
+        if: steps.verify.outputs.ok == 'yes'
+        uses: actions/deploy-pages@v4
+
+      - name: Report
+        if: steps.guard.outputs.run == 'yes'
+        env:
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          PERSONA_LAO: ${{ secrets.PERSONA_LAO }}
+        run: |
+          STATUS="${{ steps.verify.outputs.ok == 'yes' && 'зелёные' || 'красные' }}"
+          python scripts/pipeline.py report \
+            --day "${{ steps.guard.outputs.day }}" \
+            --commits "${{ steps.commit.outputs.commits || 0 }}" \
+            --status "$STATUS" \
+            --url "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/"
+
+      - name: Finish day
+        if: steps.guard.outputs.run == 'yes' && steps.verify.outputs.ok == 'yes'
+        run: |
+          python scripts/pipeline.py finish \
+            --day "${{ steps.guard.outputs.day }}" \
+            --commits "${{ steps.commit.outputs.commits || 0 }}" \
+            --status ok
+
+      - name: Persist state
+        if: always() && steps.guard.outputs.run == 'yes'
+        run: |
+          cp state.json /tmp/state.json || true
+          git fetch origin main
+          git reset --hard origin/main
+          cp /tmp/state.json state.json
+          git config user.name "Vladislav Cheremisin"
+          git config user.email "90836517+Vladislav-Cheremisin@users.noreply.github.com"
+          git add state.json
+          if git diff --cached --quiet; then
+            echo "state unchanged"
+            exit 0
+          fi
+          git commit -m "state: day ${{ steps.guard.outputs.day }}"
+          for attempt in 1 2 3 4 5; do
+            if git pull --rebase --autostash origin main && git push; then
+              echo "state pushed"
+              exit 0
+            fi
+            sleep $((attempt * 3))
+          done
+          echo "::warning::state not pushed after 5 attempts"

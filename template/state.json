@@ -1,0 +1,19 @@
+{
+  "cycleDay": 0,
+  "cycleDaysTotal": 7,
+  "cycleComplete": false,
+  "repo": "",
+  "title": "",
+  "genre": "",
+  "pitch": "",
+  "features": [],
+  "createdAt": "",
+  "lastRunDate": "",
+  "attempts": {
+    "date": "",
+    "count": 0
+  },
+  "reportSent": false,
+  "pendingReport": "",
+  "history": []
+}

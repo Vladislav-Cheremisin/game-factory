@@ -1,0 +1,15 @@
+{
+  "startDate": "2026-12-03",
+  "window": {
+    "fromHourUtc": 9,
+    "toHourUtc": 21
+  },
+  "mode": "weekly_cycle",
+  "activeRepo": null,
+  "activeSince": null,
+  "repos": [],
+  "attempts": {
+    "date": "",
+    "count": 0
+  }
+}

@@ -1,3 +1,5 @@
+secrets.local.txt
+personas/
 node_modules/
 __pycache__/
 *.pyc

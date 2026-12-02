@@ -78,7 +78,12 @@ def guard() -> int:
 
     hour = datetime.now(timezone.utc).hour
     target = target_hour(today, str(state.get("repo", "")))
-    if hour < target:
+    # День 1 не ждёт своего часа: репозиторий только что создан, начинаем сразу.
+    first_day_today = (
+        int(state.get("cycleDay", 0)) == 0
+        and str(state.get("createdAt") or "") == today
+    )
+    if hour < target and not first_day_today:
         print(f"ждём {target}:00 UTC, сейчас {hour}:00")
         out("run", "no")
         return 0

@@ -306,6 +306,9 @@ def create_game(state: dict, concept: dict, slug: str) -> None:
     save_state(state)
     log(f"cycle started: {slug}")
 
+    # Первый день игры стартует сразу, не дожидаясь следующего часа.
+    ping_game(slug)
+
 
 def ping_game(repo: str) -> None:
     """Игровой репозиторий тоже не может полагаться на schedule.

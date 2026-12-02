@@ -165,7 +165,7 @@ def unique_slug(concept: dict, taken: set[str]) -> str:
     return slug[:40]
 
 
-def scaffold(app_dir: Path) -> None:
+def scaffold(app_dir: Path, slug: str) -> None:
     log("scaffolding vite + react + ts")
     # npx --yes убирает интерактивное подтверждение, а относительный путь —
     # единственный вариант, который create-vite стабильно понимает в CI.
@@ -177,11 +177,23 @@ def scaffold(app_dir: Path) -> None:
         raise RuntimeError(f"create-vite did not produce {app_dir}")
     run(["npm", "install"], cwd=app_dir)
     run(["npm", "install", "zustand"], cwd=app_dir)
-    prepare_project(app_dir)
+    prepare_project(app_dir, slug)
 
 
-def prepare_project(app_dir: Path) -> None:
+def prepare_project(app_dir: Path, slug: str) -> None:
     """Make the scaffold satisfy the pipeline: typecheck / test / build."""
+    # GitHub Pages отдаёт проект из подкаталога /<repo>/, поэтому base обязателен.
+    # Без него ассеты грузятся с /assets/... и игра показывает белый экран.
+    (app_dir / "vite.config.ts").write_text(
+        "import react from '@vitejs/plugin-react'\n"
+        "import { defineConfig } from 'vite'\n"
+        "\n"
+        "export default defineConfig({\n"
+        f"  base: '/{slug}/',\n"
+        "  plugins: [react()],\n"
+        "})\n",
+        encoding="utf-8",
+    )
     run(
         ["npm", "install", "-D", "vitest", "jsdom", "@testing-library/react",
          "@testing-library/jest-dom"],
@@ -267,7 +279,7 @@ def create_game(state: dict, concept: dict, slug: str) -> None:
         app_dir = tmp_path / "app"
         repo_dir = tmp_path / "repo"
 
-        scaffold(app_dir)
+        scaffold(app_dir, slug)
 
         shutil.copytree(app_dir, repo_dir)
         copy_tree(TEMPLATE, repo_dir)

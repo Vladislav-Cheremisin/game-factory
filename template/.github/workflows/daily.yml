@@ -55,6 +55,7 @@ jobs:
         run: python scripts/pipeline.py prompt
 
       - name: Agent
+        id: agent
         if: steps.guard.outputs.run == 'yes'
         continue-on-error: true
         env:
@@ -63,9 +64,11 @@ jobs:
           npm install -g opencode-ai > /dev/null 2>&1
           opencode run --model deepseek/deepseek-chat "$(cat .agent/prompt.md)"
 
+      # Без успешного агента проверять нечего: зелёные тесты на нетронутом
+      # скелете — это не выполненный день.
       - name: Verify
         id: verify
-        if: steps.guard.outputs.run == 'yes'
+        if: steps.guard.outputs.run == 'yes' && steps.agent.outcome == 'success'
         run: python scripts/pipeline.py verify
 
       - name: Leftover commit

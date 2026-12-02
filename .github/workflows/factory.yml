@@ -9,6 +9,7 @@ permissions:
   contents: write
 
 concurrency:
+  # Без этого два одновременных запуска (cron + ручной) создают две игры.
   group: factory
   cancel-in-progress: false
 

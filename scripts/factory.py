@@ -78,6 +78,21 @@ def load_state() -> dict:
     return json.loads(STATE_PATH.read_text(encoding="utf-8"))
 
 
+def refresh_state() -> dict:
+    """Перечитать состояние из origin.
+
+    concurrency сериализует запуски, но checkout берёт коммит из момента
+    постановки в очередь — то есть состояние до пуша предыдущего запуска.
+    Без этого второй запуск видит «активного цикла нет» и создаёт вторую игру.
+    """
+    result = run(["git", "pull", "--rebase", "--autostash", "origin", "main"], check=False)
+    if result.returncode != 0:
+        log(f"state refresh failed: {(result.stderr or result.stdout).strip()[:200]}")
+    else:
+        log("state refreshed from origin")
+    return load_state()
+
+
 def save_state(state: dict) -> None:
     STATE_PATH.write_text(json.dumps(state, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
@@ -331,7 +346,7 @@ def ping_game(repo: str) -> None:
 
 
 def main() -> int:
-    state = load_state()
+    state = refresh_state()
     today = date.today().isoformat()
 
     if not TOKEN:

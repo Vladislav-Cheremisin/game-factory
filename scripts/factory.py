@@ -152,7 +152,14 @@ def unique_slug(concept: dict, taken: set[str]) -> str:
 
 def scaffold(app_dir: Path) -> None:
     log("scaffolding vite + react + ts")
-    run(["npm", "create", "vite@latest", str(app_dir), "--", "--template", "react-ts"])
+    # npx --yes убирает интерактивное подтверждение, а относительный путь —
+    # единственный вариант, который create-vite стабильно понимает в CI.
+    run(
+        ["npx", "--yes", "create-vite@latest", "app", "--template", "react-ts"],
+        cwd=app_dir.parent,
+    )
+    if not app_dir.exists():
+        raise RuntimeError(f"create-vite did not produce {app_dir}")
     run(["npm", "install"], cwd=app_dir)
     run(["npm", "install", "zustand"], cwd=app_dir)
     prepare_project(app_dir)

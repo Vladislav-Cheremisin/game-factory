@@ -7,11 +7,20 @@
   "mode": "weekly_cycle",
   "patExpiresAt": "2027-03-01",
   "reminders": {},
-  "activeRepo": null,
-  "activeSince": null,
-  "repos": [],
+  "activeRepo": "tide-tap",
+  "activeSince": "2026-12-02",
+  "repos": [
+    {
+      "name": "tide-tap",
+      "title": "Волновой Такт",
+      "genre": "ритм-аркада",
+      "url": "https://github.com/Vladislav-Cheremisin/tide-tap",
+      "pagesUrl": "https://vladislav-cheremisin.github.io/tide-tap/",
+      "createdAt": "2026-12-02"
+    }
+  ],
   "attempts": {
     "date": "2026-12-02",
-    "count": 1
+    "count": 2
   }
 }

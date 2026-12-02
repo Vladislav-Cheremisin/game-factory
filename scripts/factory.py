@@ -307,19 +307,42 @@ def create_game(state: dict, concept: dict, slug: str) -> None:
     log(f"cycle started: {slug}")
 
 
+def ping_game(repo: str) -> None:
+    """Игровой репозиторий тоже не может полагаться на schedule.
+
+    Фабрика уже просыпается каждый час, поэтому она же и будит daily.yml
+    активной игры. Внутри у игры свой guard, так что лишние пинги стоят секунды.
+    """
+    result = gh("workflow", "run", "daily.yml", "--repo", f"{OWNER}/{repo}", check=False)
+    if result.returncode == 0:
+        log(f"pinged {repo}/daily.yml")
+    else:
+        log(f"ping {repo} failed: {(result.stderr or result.stdout).strip()[:200]}")
+
+
 def main() -> int:
     state = load_state()
     today = date.today().isoformat()
-
-    if today < state.get("startDate", today):
-        log(f"before start date {state.get('startDate')}")
-        return 0
 
     if not TOKEN:
         log("FACTORY_TOKEN is missing, nothing to do")
         return 0
     if not DEEPSEEK_KEY:
         log("DEEPSEEK_API_KEY is missing, nothing to do")
+        return 0
+
+    # Активный цикл важнее создания нового: пока игра идёт, мы её будим.
+    active = state.get("activeRepo")
+    if active:
+        if not cycle_complete(active):
+            ping_game(active)
+            return 0
+        log(f"cycle {active} finished")
+        state["activeRepo"] = None
+        save_state(state)
+
+    if today < state.get("startDate", today):
+        log(f"before start date {state.get('startDate')}")
         return 0
 
     if state.get("mode") == "maintenance_only":
@@ -338,14 +361,6 @@ def main() -> int:
     if hour < target_hour(today, state):
         log(f"waiting for hour {target_hour(today, state)} UTC, now {hour}")
         return 0
-
-    active = state.get("activeRepo")
-    if active:
-        if not cycle_complete(active):
-            log(f"cycle {active} is still running")
-            return 0
-        log(f"cycle {active} finished")
-        state["activeRepo"] = None
 
     existing = existing_repos()
     concept = pick_concept(existing)

@@ -17,7 +17,7 @@ concurrency:
 jobs:
   day:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
@@ -67,7 +67,8 @@ jobs:
         env:
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
           AGENT_MODEL: deepseek/deepseek-chat
-          MAX_ROUNDS: "3"
+          MAX_ROUNDS: "10"
+          TIME_BUDGET_MIN: "32"
         run: |
           npm install -g opencode-ai > /dev/null 2>&1
           python scripts/pipeline.py work

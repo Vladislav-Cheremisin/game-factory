@@ -17,6 +17,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 from datetime import date, datetime, timezone
 from pathlib import Path
 
@@ -257,12 +258,19 @@ def work() -> int:
         return 1
 
     baseline()
-    max_rounds = int(os.environ.get("MAX_ROUNDS", "3"))
+    max_rounds = int(os.environ.get("MAX_ROUNDS", "10"))
+    # Бюджет времени: job не должен быть убит посреди работы, иначе пропадёт
+    # отчёт и не сохранится состояние.
+    budget_min = int(os.environ.get("TIME_BUDGET_MIN", "32"))
+    started = time.monotonic()
     failure = ""
     report = ""
     tests = 0
 
     for attempt in range(1, max_rounds + 1):
+        if (time.monotonic() - started) / 60 > budget_min:
+            print(f"бюджет времени исчерпан ({budget_min} мин), останавливаемся")
+            break
         build_prompt(failure=failure)
         print(f"--- раунд {attempt} из {max_rounds}")
         _run_agent(ROOT / ".agent" / "prompt.md")

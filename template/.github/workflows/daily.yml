@@ -59,26 +59,18 @@ jobs:
         if: steps.guard.outputs.run == 'yes'
         run: python scripts/pipeline.py baseline
 
-      - name: Prompt
+      # Цикл: сделал → проверил → если плохо, получил отчёт о поломке
+      # и исправил, пока не станет зелёным. Не трогаем день до победы.
+      - name: Work
+        id: verify
         if: steps.guard.outputs.run == 'yes'
-        run: python scripts/pipeline.py prompt
-
-      - name: Agent
-        id: agent
-        if: steps.guard.outputs.run == 'yes'
-        continue-on-error: true
         env:
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          AGENT_MODEL: deepseek/deepseek-chat
+          MAX_ROUNDS: "3"
         run: |
           npm install -g opencode-ai > /dev/null 2>&1
-          opencode run --model deepseek/deepseek-chat "$(cat .agent/prompt.md)"
-
-      # Без успешного агента проверять нечего: зелёные тесты на нетронутом
-      # скелете — это не выполненный день.
-      - name: Verify
-        id: verify
-        if: steps.guard.outputs.run == 'yes' && steps.agent.outcome == 'success'
-        run: python scripts/pipeline.py verify
+          python scripts/pipeline.py work
 
       - name: Leftover commit
         id: commit

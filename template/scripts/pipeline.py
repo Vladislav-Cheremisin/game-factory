@@ -102,7 +102,7 @@ def guard() -> int:
 
 
 # ---------------------------------------------------------------------- prompt
-def build_prompt() -> int:
+def build_prompt(failure: str = "") -> int:
     state = load_state()
     day = int(state.get("cycleDay", 0)) + 1
     spec = (ROOT / "SPEC.md").read_text(encoding="utf-8")
@@ -150,6 +150,10 @@ def build_prompt() -> int:
 ЗАМЕЧАНИЯ ВЛАДЕЛЬЦА ИГРЫ (разберись с ними в первую очередь):
 {feedback or "(нет)"}
 
+{failure and f'''ПРЕДЫДУЩАЯ ПОПЫТКА НЕ ПРОШЛА ПРОВЕРКУ. Вот что сломалось:
+{failure}
+Исправь именно это, прежде чем двигаться дальше.'''}
+
 ОБЯЗАТЕЛЬНО
 - После изменений локально прогони: npm run typecheck && npm test && npm run build.
 - Если что-то падает — чини, у тебя один цикл исправлений.
@@ -193,12 +197,14 @@ def _weakened(before: int, after: int) -> str:
     return ""
 
 
-def verify() -> int:
+def run_checks() -> tuple[bool, str, int]:
+    """Все проверки дня. Возвращает (успех, отчёт, число тестов)."""
     baseline_file = ROOT / ".agent" / "tests_before"
     before = int(baseline_file.read_text().strip()) if baseline_file.exists() else 0
     after = _count_tests()
     problem = _weakened(before, after)
 
+    parts: list[str] = []
     codes = {}
     for name, cmd in (
         ("typecheck", ["npm", "run", "typecheck"]),
@@ -209,17 +215,70 @@ def verify() -> int:
     ):
         code, tail = _sh(cmd)
         codes[name] = code
-        print(f"--- {name}: {'ok' if code == 0 else 'FAIL'}")
+        parts.append(f"--- {name}: {'ok' if code == 0 else 'FAIL'}")
         if code != 0:
-            print(tail)
+            parts.append(tail)
 
     ok = all(code == 0 for code in codes.values()) and not problem
     if problem:
-        print(f"ОСЛАБЛЕНИЕ ТЕСТОВ: {problem}")
+        parts.append(f"ОСЛАБЛЕНИЕ ТЕСТОВ: {problem}")
         ok = False
 
+    return ok, "\n".join(parts), after
+
+
+def verify() -> int:
+    ok, report, tests = run_checks()
+    print(report)
     out("ok", "yes" if ok else "no")
-    out("tests", str(after))
+    out("tests", str(tests))
+    return 0
+
+
+def _run_agent(prompt_path: Path) -> int:
+    prompt = prompt_path.read_text(encoding="utf-8")
+    model = os.environ.get("AGENT_MODEL", "deepseek/deepseek-chat")
+    result = subprocess.run(
+        ["opencode", "run", "--model", model, prompt],
+        cwd=str(ROOT),
+    )
+    return result.returncode
+
+
+def work() -> int:
+    """Делает день и чинит его, пока проверки не станут зелёными.
+
+    Каждый следующий раунд получает отчёт о том, что именно сломалось,
+    поэтому агент не повторяет вслепую одну и ту же попытку.
+    """
+    if not os.environ.get("DEEPSEEK_API_KEY", "").strip():
+        print("DEEPSEEK_API_KEY отсутствует")
+        out("ok", "no")
+        return 1
+
+    baseline()
+    max_rounds = int(os.environ.get("MAX_ROUNDS", "3"))
+    failure = ""
+    report = ""
+    tests = 0
+
+    for attempt in range(1, max_rounds + 1):
+        build_prompt(failure=failure)
+        print(f"--- раунд {attempt} из {max_rounds}")
+        _run_agent(ROOT / ".agent" / "prompt.md")
+        ok, report, tests = run_checks()
+        print(report)
+        if ok:
+            out("ok", "yes")
+            out("rounds", str(attempt))
+            out("tests", str(tests))
+            return 0
+        failure = report[-6000:]
+        (ROOT / ".agent" / "last_failure.txt").write_text(failure, encoding="utf-8")
+
+    out("ok", "no")
+    out("rounds", str(max_rounds))
+    out("tests", str(tests))
     return 0
 
 

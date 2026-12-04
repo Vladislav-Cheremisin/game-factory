@@ -120,28 +120,44 @@ if (started) await page.waitForTimeout(700);
 
 const wave = page.locator('[data-testid="wave"]');
 if (await wave.count()) {
-  await page.waitForTimeout(900);
-  const first = await page.evaluate(() => {
-    const element = document.querySelector('[data-testid="wave"]');
-    return {
-      top: element.style.top,
-      height: element.getBoundingClientRect().height,
-      viewport: window.innerHeight,
-    };
-  });
-  await page.waitForTimeout(900);
-  const second = await page.evaluate(
-    () => document.querySelector('[data-testid="wave"]').style.top,
-  );
+  await page.waitForTimeout(500);
 
-  const percent = (value) => parseFloat(String(value).replace('%', '')) || 0;
+  // Волна циклится: дойдя до низа, она начинает новую с нуля. Поэтому берём
+  // серию замеров и смотрим на направление, а не на две точки.
+  const samples = [];
+  let waveHeight = 0;
+  let viewportHeight = 0;
+  for (let i = 0; i < 14; i += 1) {
+    const sample = await page.evaluate(() => {
+      const element = document.querySelector('[data-testid="wave"]');
+      return {
+        top: element.style.top,
+        height: element.getBoundingClientRect().height,
+        viewport: window.innerHeight,
+      };
+    });
+    samples.push(parseFloat(String(sample.top).replace('%', '')) || 0);
+    waveHeight = sample.height;
+    viewportHeight = sample.viewport;
+    await page.waitForTimeout(120);
+  }
+
+  let ups = 0;
+  let downs = 0;
+  for (let i = 1; i < samples.length; i += 1) {
+    const delta = samples[i] - samples[i - 1];
+    if (delta > 0.2) ups += 1;
+    // Большой минус — это новая волна с нуля, а не движение вверх.
+    else if (delta < -0.2 && delta > -30) downs += 1;
+  }
+
   check(
-    percent(second) > percent(first.top),
-    `волна движется вниз (${first.top} -> ${second})`,
+    ups > downs,
+    `волна движется вниз (${samples.map((value) => value.toFixed(0)).join('→')})`,
   );
   check(
-    first.height > first.viewport * 0.2,
-    `волна занимает заметную часть экрана (${Math.round(first.height)}px при ${first.viewport}px)`,
+    waveHeight > viewportHeight * 0.2,
+    `волна занимает заметную часть экрана (${Math.round(waveHeight)}px при ${viewportHeight}px)`,
   );
 } else {
   console.log('wave не найден — специфичные проверки пропущены');

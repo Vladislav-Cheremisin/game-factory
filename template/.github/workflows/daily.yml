@@ -7,6 +7,8 @@ on:
 
 permissions:
   contents: write
+  pages: write
+  id-token: write
 
 concurrency:
   group: daily
@@ -16,6 +18,9 @@ jobs:
   day:
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -93,6 +98,23 @@ jobs:
       - name: Push wip
         if: steps.guard.outputs.run == 'yes' && steps.verify.outputs.ok != 'yes'
         run: git push origin HEAD:refs/heads/wip/$(date -u +%F) --force-with-lease
+
+      # Пуш, сделанный GITHUB_TOKEN, не запускает другие workflow,
+      # поэтому deploy.yml сам не сработает — публикуем прямо здесь.
+      - name: Configure Pages
+        if: steps.verify.outputs.ok == 'yes'
+        uses: actions/configure-pages@v5
+
+      - name: Upload artifact
+        if: steps.verify.outputs.ok == 'yes'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./dist
+
+      - name: Deploy
+        id: deploy
+        if: steps.verify.outputs.ok == 'yes'
+        uses: actions/deploy-pages@v4
 
       - name: Report
         if: steps.guard.outputs.run == 'yes'

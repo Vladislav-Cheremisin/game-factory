@@ -33,6 +33,13 @@ jobs:
       - name: Python deps
         run: pip install requests==2.32.3
 
+      # Игра хранит свою копию pipeline.py. Без синхронизации правки в шаблоне
+      # (например, поддержка feedback) до неё не доезжают.
+      - name: Sync pipeline
+        run: |
+          curl -fsSL "https://raw.githubusercontent.com/Vladislav-Cheremisin/game-factory/main/template/scripts/pipeline.py" \
+            -o scripts/pipeline.py || echo "sync failed, using the local copy"
+
       - name: Guard
         id: guard
         run: python scripts/pipeline.py guard

@@ -1,0 +1,45 @@
+name: Verify
+
+# Ручная проверка игры без работы агента: типы, тесты, сборка и взгляд
+# в настоящем браузере. Скриншоты складываются в артефакт.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Tests
+        run: npm test -- --run
+
+      - name: Build
+        run: npm run build
+
+      - name: Visual check
+        run: node scripts/visual_check.mjs
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual
+          path: visual-*.png
+          if-no-files-found: ignore

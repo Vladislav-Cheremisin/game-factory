@@ -196,7 +196,7 @@ def prepare_project(app_dir: Path, slug: str) -> None:
     )
     run(
         ["npm", "install", "-D", "vitest", "jsdom", "@testing-library/react",
-         "@testing-library/jest-dom"],
+         "@testing-library/jest-dom", "playwright-core"],
         cwd=app_dir,
     )
 

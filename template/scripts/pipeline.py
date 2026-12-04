@@ -204,6 +204,8 @@ def verify() -> int:
         ("typecheck", ["npm", "run", "typecheck"]),
         ("test", ["npm", "test", "--", "--run"]),
         ("build", ["npm", "run", "build"]),
+        # Смотрим на игру глазами: тесты не ловят «волна идёт не туда».
+        ("visual", ["node", "scripts/visual_check.mjs"]),
     ):
         code, tail = _sh(cmd)
         codes[name] = code

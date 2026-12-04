@@ -42,8 +42,10 @@ jobs:
       # (например, поддержка feedback) до неё не доезжают.
       - name: Sync pipeline
         run: |
-          curl -fsSL "https://raw.githubusercontent.com/Vladislav-Cheremisin/game-factory/main/template/scripts/pipeline.py" \
-            -o scripts/pipeline.py || echo "sync failed, using the local copy"
+          for file in pipeline.py visual_check.mjs; do
+            curl -fsSL "https://raw.githubusercontent.com/Vladislav-Cheremisin/game-factory/main/template/scripts/$file" \
+              -o "scripts/$file" || echo "sync failed for $file, using the local copy"
+          done
 
       - name: Guard
         id: guard

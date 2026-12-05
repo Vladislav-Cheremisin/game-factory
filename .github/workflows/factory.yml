@@ -1,8 +1,6 @@
 name: Factory
 
 on:
-  schedule:
-    - cron: "5 9-21 * * *"   # часовой guard: работаем только в своё окно
   workflow_dispatch:
 
 permissions:

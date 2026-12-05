@@ -1,8 +1,6 @@
 name: Token reminders
 
 on:
-  schedule:
-    - cron: "5 7 * * *"   # 10:05 МСК
   workflow_dispatch:
 
 permissions:

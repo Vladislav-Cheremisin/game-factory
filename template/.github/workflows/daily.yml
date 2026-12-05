@@ -40,6 +40,14 @@ jobs:
 
       # Игра хранит свою копию pipeline.py. Без синхронизации правки в шаблоне
       # (например, поддержка feedback) до неё не доезжают.
+      # concurrency сериализует запуски, но checkout берёт коммит из момента
+      # постановки в очередь. Без подтягивания старый state перезаписывает новый.
+      - name: Refresh state
+        run: |
+          git config user.name "Vladislav Cheremisin"
+          git config user.email "90836517+Vladislav-Cheremisin@users.noreply.github.com"
+          git pull --rebase --autostash origin main || true
+
       - name: Sync pipeline
         run: |
           for file in pipeline.py visual_check.mjs; do

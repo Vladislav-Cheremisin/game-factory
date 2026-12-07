@@ -7,8 +7,8 @@
   "mode": "weekly_cycle",
   "patExpiresAt": "2027-03-01",
   "reminders": {},
-  "activeRepo": "tide-tap",
-  "activeSince": "2026-12-02",
+  "activeRepo": "color-cascade",
+  "activeSince": "2026-12-07",
   "repos": [
     {
       "name": "tide-tap",
@@ -17,10 +17,18 @@
       "url": "https://github.com/Vladislav-Cheremisin/tide-tap",
       "pagesUrl": "https://vladislav-cheremisin.github.io/tide-tap/",
       "createdAt": "2026-12-02"
+    },
+    {
+      "name": "color-cascade",
+      "title": "Цветной Каскад",
+      "genre": "головоломка",
+      "url": "https://github.com/Vladislav-Cheremisin/color-cascade",
+      "pagesUrl": "https://vladislav-cheremisin.github.io/color-cascade/",
+      "createdAt": "2026-12-07"
     }
   ],
   "attempts": {
-    "date": "2026-12-02",
-    "count": 2
+    "date": "2026-12-07",
+    "count": 1
   }
 }

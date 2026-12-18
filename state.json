@@ -7,8 +7,8 @@
   "mode": "weekly_cycle",
   "patExpiresAt": "2027-03-01",
   "reminders": {},
-  "activeRepo": "orbit-sync",
-  "activeSince": "2026-12-12",
+  "activeRepo": "echo-cartographer",
+  "activeSince": "2026-12-18",
   "repos": [
     {
       "name": "tide-tap",
@@ -33,10 +33,18 @@
       "url": "https://github.com/Vladislav-Cheremisin/orbit-sync",
       "pagesUrl": "https://vladislav-cheremisin.github.io/orbit-sync/",
       "createdAt": "2026-12-12"
+    },
+    {
+      "name": "echo-cartographer",
+      "title": "Эхо-Картограф",
+      "genre": "головоломка",
+      "url": "https://github.com/Vladislav-Cheremisin/echo-cartographer",
+      "pagesUrl": "https://vladislav-cheremisin.github.io/echo-cartographer/",
+      "createdAt": "2026-12-18"
     }
   ],
   "attempts": {
-    "date": "2026-12-12",
+    "date": "2026-12-18",
     "count": 1
   }
 }

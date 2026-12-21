@@ -84,7 +84,9 @@ def guard() -> int:
         int(state.get("cycleDay", 0)) == 0
         and str(state.get("createdAt") or "") == today
     )
-    if hour < target and not first_day_today:
+    # Ручной внеплановый запуск (например, по замечаниям владельца) не ждёт часа.
+    force = os.environ.get("FORCE_RUN", "").strip().lower() in ("1", "true", "yes")
+    if hour < target and not first_day_today and not force:
         print(f"ждём {target}:00 UTC, сейчас {hour}:00")
         out("run", "no")
         return 0
@@ -131,6 +133,15 @@ def build_prompt(failure: str = "") -> int:
         )
 
     feedback = str(state.get("feedback") or "").strip()
+    if feedback:
+        # Замечания владельца важнее плановой фичи дня: в них может быть
+        # несколько пунктов, и чинить нужно все, а не ровно один.
+        task = (
+            f"Это день {day}. Главная задача на сегодня — замечания владельца игры (ниже).\n"
+            "Исправь все пункты замечаний, даже если их несколько, и добавь тесты или "
+            "проверки, которые ловят эти проблемы. Не переписывай архитектуру и не трогай "
+            "то, что не относится к замечаниям."
+        )
 
     prompt = f"""Ты — разработчик в автоматическом конвейере браузерных игр.
 Работай в текущей папке репозитория. Коммить сам, но НЕ пушь: пуш делает конвейер
@@ -414,6 +425,10 @@ def finish(day: int, commits: int, status: str, url: str) -> int:
 
     state["lastRunDate"] = today
     state["cycleDay"] = day
+    # Успешный день закрывает замечания владельца, иначе они повторяются
+    # в промпте каждый следующий день.
+    if status == "ok" and state.get("feedback"):
+        state["feedback"] = ""
     state.setdefault("history", []).append(
         {
             "date": today,

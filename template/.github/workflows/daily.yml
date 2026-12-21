@@ -2,6 +2,11 @@ name: Daily
 
 on:
   workflow_dispatch:
+    inputs:
+      force:
+        description: "Запустить сейчас, даже если расчётный час ещё не наступил"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -55,6 +60,8 @@ jobs:
 
       - name: Guard
         id: guard
+        env:
+          FORCE_RUN: ${{ inputs.force && '1' || '0' }}
         run: python scripts/pipeline.py guard
 
       - name: Install

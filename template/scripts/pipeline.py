@@ -247,11 +247,26 @@ def verify() -> int:
     return 0
 
 
+def _tree_fingerprint() -> str:
+    """Отпечаток рабочей копии: HEAD + все изменения + неотслеживаемые файлы."""
+    digest = hashlib.sha1()
+    for cmd in (
+        ["git", "rev-parse", "HEAD"],
+        ["git", "diff", "HEAD"],
+        ["git", "status", "--porcelain"],
+    ):
+        result = subprocess.run(cmd, cwd=str(ROOT), capture_output=True, text=True)
+        digest.update((result.stdout or "").encode("utf-8", errors="replace"))
+    return digest.hexdigest()
+
+
 def _run_agent(prompt_path: Path) -> int:
     prompt = prompt_path.read_text(encoding="utf-8")
     model = os.environ.get("AGENT_MODEL", "deepseek/deepseek-chat")
+    # --auto: в CI некому подтверждать запросы разрешений (например, на /tmp),
+    # иначе OpenCode молча отклоняет их, агент падает и не меняет код.
     result = subprocess.run(
-        ["opencode", "run", "--model", model, prompt],
+        ["opencode", "run", "--auto", "--model", model, prompt],
         cwd=str(ROOT),
     )
     return result.returncode
@@ -284,7 +299,20 @@ def work() -> int:
             break
         build_prompt(failure=failure)
         print(f"--- раунд {attempt} из {max_rounds}")
-        _run_agent(ROOT / ".agent" / "prompt.md")
+        before = _tree_fingerprint()
+        code = _run_agent(ROOT / ".agent" / "prompt.md")
+        after = _tree_fingerprint()
+        if after == before:
+            # Агент мог упасть (например, отказ в разрешении) — зелёные тесты
+            # на старом коде не должны закрывать день.
+            failure = (
+                f"Раунд {attempt}: агент завершился с кодом {code} и не изменил "
+                "ни одного файла. Проверь доступ к инструментам и обязательно "
+                "исправь замечания в коде."
+            )
+            print(failure)
+            (ROOT / ".agent" / "last_failure.txt").write_text(failure, encoding="utf-8")
+            continue
         ok, report, tests = run_checks()
         print(report)
         if ok:

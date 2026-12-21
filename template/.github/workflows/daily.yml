@@ -54,7 +54,7 @@ jobs:
       - name: Sync pipeline
         run: |
           for file in pipeline.py visual_check.mjs; do
-            curl -fsSL "https://raw.githubusercontent.com/Vladislav-Cheremisin/game-factory/main/template/scripts/$file" \
+            curl -fsSL "https://raw.githubusercontent.com/Vladislav-Cheremisin/game-factory/main/template/scripts/$file?t=$(date +%s)" \
               -o "scripts/$file" || echo "sync failed for $file, using the local copy"
           done
 

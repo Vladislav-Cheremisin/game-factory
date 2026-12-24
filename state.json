@@ -7,8 +7,8 @@
   "mode": "weekly_cycle",
   "patExpiresAt": "2027-03-01",
   "reminders": {},
-  "activeRepo": null,
-  "activeSince": "2026-12-18",
+  "activeRepo": "lintel",
+  "activeSince": "2026-12-24",
   "repos": [
     {
       "name": "tide-tap",
@@ -41,10 +41,18 @@
       "url": "https://github.com/Vladislav-Cheremisin/echo-cartographer",
       "pagesUrl": "https://vladislav-cheremisin.github.io/echo-cartographer/",
       "createdAt": "2026-12-18"
+    },
+    {
+      "name": "lintel",
+      "title": "Перемычка",
+      "genre": "физическая головоломка",
+      "url": "https://github.com/Vladislav-Cheremisin/lintel",
+      "pagesUrl": "https://vladislav-cheremisin.github.io/lintel/",
+      "createdAt": "2026-12-24"
     }
   ],
   "attempts": {
-    "date": "2026-12-18",
+    "date": "2026-12-24",
     "count": 1
   }
 }

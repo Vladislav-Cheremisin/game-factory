@@ -7,7 +7,7 @@
   "mode": "weekly_cycle",
   "patExpiresAt": "2027-03-01",
   "reminders": {},
-  "activeRepo": "echo-cartographer",
+  "activeRepo": null,
   "activeSince": "2026-12-18",
   "repos": [
     {
